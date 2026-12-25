@@ -1,0 +1,86 @@
+function validarEntradas(peso, elementos) {
+  if (isNaN(peso) || peso <= 0) {
+    alert("⚠️ Informe um peso válido maior que zero.");
+    return false;
+  }
+
+  for (const el of elementos) {
+    const atual = parseFloat(document.getElementById(el + '_atual').value);
+    const desejado = parseFloat(document.getElementById(el + '_desejado').value);
+    const pureza = parseFloat(document.getElementById(el + '_pureza').value);
+
+    // Só valida se o usuário preencheu os campos de atual e desejado
+    if (!isNaN(atual) && !isNaN(desejado)) {
+      if (atual < 0 || desejado < 0 || atual > 100 || desejado > 100) {
+        alert(`⚠️ Os teores de ${nomes[el]} devem estar entre 0 e 100%.`);
+        return false;
+      }
+
+      if (isNaN(pureza) || pureza <= 0 || pureza > 100) {
+        alert(`⚠️ A pureza do aditivo de ${nomes[el]} deve estar entre 0 e 100%.`);
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+function calcular() {
+  const peso = parseFloat(document.getElementById('peso').value);
+  const modo = document.getElementById('modo').value;
+
+  // Validação completa
+  if (!validarEntradas(peso, elementos)) return;
+
+  let resultado = "<h3>Resultado:</h3><ul>";
+  let algumaCorrecao = false;
+
+  elementos.forEach(el => {
+    const atual = parseFloat(document.getElementById(el + '_atual').value);
+    const desejado = parseFloat(document.getElementById(el + '_desejado').value);
+    const pureza = parseFloat(document.getElementById(el + '_pureza').value) / 100;
+
+    // Ignora elementos sem dados
+    if (isNaN(atual) || isNaN(desejado)) return;
+
+    const diferenca = +(desejado - atual).toFixed(4);
+
+    // Modo: Aumentar teor (adicionar aditivo)
+    if (modo === "aumentar" && diferenca > 0 && pureza > 0) {
+      const massaElemento = +((diferenca / 100) * peso).toFixed(3);
+      const massaAditivo = +(massaElemento / pureza).toFixed(3);
+
+      resultado += `<li style="color:green">
+        <strong>\( {el}</strong>: + \){diferenca}% → 
+        +${massaElemento} kg de elemento → 
+        +${massaAditivo} kg de aditivo (pureza ${(pureza * 100).toFixed(1)}%)
+      </li>`;
+      algumaCorrecao = true;
+    }
+
+    // Modo: Diluir (adicionar aço)
+    if (modo === "diluir" && diferenca < 0 && atual > 0 && desejado > 0) {
+      const teorAtual = atual / 100;
+      const teorDesejado = desejado / 100;
+
+      if (teorDesejado <= 0) return;
+
+      const massaAco = +((peso * (teorAtual - teorDesejado)) / teorDesejado).toFixed(3);
+      const novoPeso = peso + massaAco;
+
+      resultado += `<li style="color:blue">
+        <strong>\( {el}</strong>: - \){Math.abs(diferenca)}% → 
+        adicionar ${massaAco} kg de aço → 
+        novo peso: ${novoPeso.toFixed(2)} kg
+      </li>`;
+      algumaCorrecao = true;
+    }
+  });
+
+  if (!algumaCorrecao) {
+    resultado += "<li>Nenhuma correção aplicável encontrada. Verifique os dados informados.</li>";
+  }
+
+  resultado += "</ul>";
+  document.getElementById('resultado').innerHTML = resultado;
+}
